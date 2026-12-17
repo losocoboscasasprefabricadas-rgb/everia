@@ -1,0 +1,37 @@
+## Proyecto Everia - Tauramena, Casanare
+
+- No se encontró información pública específica del proyecto Everia en búsquedas web o redes sociales (X, Instagram) a octubre 2026. Proyecto de baja visibilidad online actualmente. [2026-10-14]
+- Empresa relacionada: Casas Prefabricadas Los Ocobos (Yopal, Casanare). Web: casasprefabricadaslosocobos.com. Ofrecen casas prefabricadas y en bloquelón desde ~$25M. [2026-10-14]
+- Contexto relevante Tauramena: Transición de economía petrolera a turismo. Atractivos principales cerca: Arca de Noé (Parque Tierra de Dios, vereda El Jagüito, a ~5-10 min del casco urbano, entrada ~$25.000, inaugurado 2023), Pirámides de Egipto, Oasis Ecopark, miradores, actividades extremas. [2026-10-14]
+- Distancia: ~5-6 horas desde Bogotá, ~45 min desde Yopal. Población ~25.700-27.500. Turismo genera entre 35-45 mil millones anuales según reportes. [2026-10-14]
+- Competencia/otros lotes: Hay listados de lotes cerca del Arca de Noé / Oasis Park (ej. 2.500 m² ~$50M con servicios). [2026-10-14]
+
+- Ubicación: Tauramena, Casanare, a 3 minutos del Arca de Noé. [2026-10-14]
+- Respeta el EOT (Esquema de Ordenamiento Territorial). [2026-10-14]
+- Amenidades y características:
+  - Vías de 12 metros de ancho, 70% en ejecución y avance.
+  - 40% destinado a zonas verdes.
+  - Piscina.
+  - Portería (2 porterías).
+  - Canchas deportivas: reportado como 2 o 3 canchas (unificar dato oficial).
+  - Parques infantiles: reportado como 2 o 3 parques (unificar dato oficial).
+  - Zonas BBQ.
+  - Salón social.
+  - Senderos y amplias zonas verdes.
+  - Zona de fogata.
+  - Zona picnic.
+  - Escritura al %.
+  - Acueducto propio mediante pozo profundo.
+  - Red de gas.
+  - Red eléctrica.
+- Precios desde $22.000.000.
+- Medidas de lotes y precios:
+  - 10x18: $22.000.000
+  - 10x20: $24.500.000
+  - 19x19: $45.000.000
+- Forma de pago: Separa con $1.000.000. Hasta 30 días para completar la inicial del 20%. Saldo diferido a 36 meses sin intereses.
+- Atractivo: Ubicación estratégica en corredor turístico (Vereda el Jagüito), visión de inversión por crecimiento del turismo. Oportunidad de construir casa vacacional para disfrutar y generar ingresos (déficit de alojamiento para turistas). [2026-10-14]
+- Todo se hace directamente con la inmobiliaria.
+- Estado: 70% en vías, red eléctrica ya cuenta. [2026-10-14]
+- Plano de parcelamiento actualizado al 31 de octubre de 2026 disponible (Parcelación Everia-Parcelamiento_ Actualizado-13.pdf). 126 lotes marcados entre vendidos y solo separados. [2026-10-31]
+- Carta de intención SIGMA-Everia generada (Carta_Intencion_SIGMA_Everia.pdf) con propuesta de integración, beneficios, compromiso y opciones incluyendo semana piloto 1-7 nov. [2026-10-31]

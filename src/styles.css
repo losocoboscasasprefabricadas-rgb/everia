@@ -1,0 +1,428 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --color-ink: #171513;
+  --color-sheet: #faf7f2;
+  --color-paper: #f4efe6;
+  --color-foam: #e4efe6;
+  --color-pine: #243f32;
+  --color-gold: #9a7844;
+  --color-line: #ddd4c6;
+  --color-soft: #4e463d;
+  --color-mute: #746b60;
+  --color-sold: #9d2c22;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(2.75rem);
+  filter: blur(8px);
+  transition:
+    opacity 900ms ease,
+    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 900ms ease;
+}
+
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.everia-card {
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 420ms ease,
+    box-shadow 420ms ease;
+}
+
+.everia-card:hover {
+  transform: translateY(-8px);
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(23, 21, 19, 0.08);
+}
+
+.everia-lift {
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms ease;
+}
+
+.everia-lift:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.everia-mark {
+  animation: everia-mark 5.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.everia-poster {
+  transform-style: preserve-3d;
+  transition: transform 180ms ease-out;
+  box-shadow: 0 28px 70px rgba(23, 21, 19, 0.16);
+}
+
+.everia-haze,
+.everia-motes {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.everia-haze {
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 244, 220, 0.28) 48%, transparent 68%);
+  background-size: 240% 100%;
+  mix-blend-mode: soft-light;
+  animation: everia-sweep 8.5s ease-in-out infinite;
+}
+
+.everia-motes {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.8px);
+  background-size: 90px 140px;
+  opacity: 0.28;
+  animation: everia-motes 16s linear infinite;
+}
+
+.everia-frame {
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.everia-frame:hover {
+  transform: translateY(-8px) scale(1.012);
+}
+
+.everia-hero-shade {
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(23, 21, 19, 0.15), transparent 50%),
+    linear-gradient(to top, #171513, rgba(23, 21, 19, 0.28) 42%, rgba(23, 21, 19, 0.18));
+}
+
+@keyframes everia-mark {
+  0%,
+  100% {
+    transform: translateY(0);
+    filter: drop-shadow(0 0 0 rgba(154, 120, 68, 0));
+  }
+  50% {
+    transform: translateY(-4px);
+    filter: drop-shadow(0 10px 14px rgba(154, 120, 68, 0.45));
+  }
+}
+
+@keyframes everia-sweep {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes everia-motes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -50px -180px;
+  }
+}
+
+.everia-lot {
+  cursor: pointer;
+  fill: rgba(46, 107, 62, 0.34);
+  stroke: rgba(23, 21, 19, 0.55);
+  stroke-width: 1.5;
+}
+
+.everia-lot.is-sold {
+  fill: rgba(157, 44, 34, 0.55);
+}
+
+.everia-lot.is-on {
+  fill: rgba(231, 211, 174, 0.72);
+  stroke: #171513;
+  stroke-width: 3;
+}
+
+.everia-lot.is-dim {
+  opacity: 0.18;
+}
+
+@keyframes everia-drift {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1.16) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.everia-drift {
+  animation: everia-drift 7s ease-out forwards;
+}
+
+.everia-fire {
+  background: radial-gradient(circle, rgba(255, 186, 72, 0.72), rgba(255, 92, 18, 0.28) 42%, transparent 72%);
+  mix-blend-mode: screen;
+  filter: blur(10px);
+  animation: everia-fire 0.42s ease-in-out infinite alternate;
+}
+
+.everia-fire-core {
+  background: radial-gradient(circle, rgba(255, 244, 210, 0.85), rgba(255, 140, 40, 0.2) 50%, transparent 72%);
+  animation-duration: 0.28s;
+  animation-direction: alternate-reverse;
+}
+
+.everia-water {
+  background: linear-gradient(to top, transparent, rgba(186, 230, 240, 0.18), transparent);
+  mix-blend-mode: screen;
+  animation: everia-water 3.6s ease-in-out infinite;
+}
+
+.everia-breeze {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0 1px, transparent 1.6px);
+  background-size: 140px 180px;
+  opacity: 0.22;
+  animation: everia-motes 22s linear infinite;
+  mask-image: linear-gradient(to top, transparent 20%, #000 55%, transparent);
+}
+
+@keyframes everia-fire {
+  from {
+    opacity: 0.35;
+    transform: translate(-50%, -46%) scale(0.9);
+  }
+  to {
+    opacity: 0.9;
+    transform: translate(-50%, -58%) scale(1.12);
+  }
+}
+
+@keyframes everia-water {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateX(-2%);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateX(2%);
+  }
+}
+
+.everia-wa {
+  position: fixed;
+  right: 1rem;
+  bottom: max(1.15rem, env(safe-area-inset-bottom));
+  z-index: 70;
+  display: block;
+  width: 3.6rem;
+  height: 3.6rem;
+}
+
+.everia-wa.is-raised {
+  bottom: 9.4rem;
+}
+
+.everia-wa-btn {
+  display: grid;
+  width: 3.6rem;
+  height: 3.6rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  box-shadow:
+    0 10px 24px rgba(18, 90, 42, 0.34),
+    0 0 0 0 rgba(37, 211, 102, 0.45);
+  animation: everia-wa-rest 9s ease-in-out infinite;
+}
+
+.everia-wa-btn.is-on {
+  animation: everia-wa-pop 1.05s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.everia-wa-bubble {
+  position: absolute;
+  right: calc(100% + 0.7rem);
+  bottom: 0.35rem;
+  width: max-content;
+  max-width: min(15.5rem, calc(100vw - 6.5rem));
+  padding: 0.72rem 0.9rem 0.74rem;
+  border-radius: 1.05rem 1.05rem 0.28rem 1.05rem;
+  background: #fff;
+  color: #171513;
+  font-size: 0.86rem;
+  line-height: 1.28;
+  letter-spacing: 0.01em;
+  box-shadow: 0 14px 34px rgba(23, 21, 19, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.94);
+  transform-origin: 100% 100%;
+  pointer-events: none;
+}
+
+.everia-wa-bubble::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: 10px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 7px solid #fff;
+}
+
+.everia-wa-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #25d366;
+  opacity: 0;
+}
+
+.everia-wa-bubble.is-on {
+  visibility: visible;
+  animation: everia-wa-bubble 4.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.everia-wa-bubble.is-on::before {
+  animation: everia-wa-dot 4.8s ease forwards;
+}
+
+@keyframes everia-wa-rest {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  76% {
+    transform: translateY(-6px) rotate(-7deg);
+  }
+  82% {
+    transform: translateY(0) rotate(5deg);
+  }
+  88% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+  94% {
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes everia-wa-pop {
+  0% {
+    transform: scale(1) rotate(0);
+    box-shadow:
+      0 10px 24px rgba(18, 90, 42, 0.34),
+      0 0 0 0 rgba(37, 211, 102, 0.45);
+  }
+  28% {
+    transform: scale(1.1) rotate(-8deg);
+    box-shadow:
+      0 14px 28px rgba(18, 90, 42, 0.32),
+      0 0 0 10px rgba(37, 211, 102, 0);
+  }
+  52% {
+    transform: scale(0.98) rotate(6deg);
+  }
+  74% {
+    transform: scale(1.04) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes everia-wa-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes everia-wa-dot {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  16%,
+  74% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+
+  .everia-drift,
+  .everia-mark,
+  .everia-haze,
+  .everia-motes,
+  .everia-fire,
+  .everia-water,
+  .everia-breeze {
+    animation: none;
+  }
+
+  .everia-card:hover,
+  .everia-lift:hover {
+    transform: none;
+  }
+
+  .everia-wa-btn,
+  .everia-wa-bubble,
+  .everia-wa-bubble.is-on,
+  .everia-wa-bubble.is-on::before {
+    animation: none;
+  }
+
+  .everia-wa-bubble.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .everia-wa-bubble.is-on::before {
+    opacity: 1;
+  }
+}
