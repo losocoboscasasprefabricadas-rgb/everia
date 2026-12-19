@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ShapeUtils, Vector2 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { lots, lotAt, type Lot } from "@/lib/everia";
+import { baseEstado, lots, lotAt, type Estado, type Lot } from "@/lib/everia";
 import meta from "./ground-meta.json";
 
 export type TourMode = "vuelo" | "suelo";
@@ -31,9 +31,12 @@ type Rec = {
   lot: Lot;
   mesh: THREE.Mesh;
   sold: boolean;
+  estado: Estado;
   cx: number;
   cz: number;
   poly: { x: number; z: number }[];
+  ring: THREE.Mesh;
+  fill: THREE.Mesh;
 };
 
 export type LabelPin = { id: string; text: string; x: number; y: number; sold: boolean; on: boolean };
@@ -226,7 +229,32 @@ export class EveriaWorld {
   private panVel = new THREE.Vector2();
   private orbitVel = new THREE.Vector2();
   private dragging = false;
-  readonly polys: { id: string; sold: () => boolean; pts: { x: number; z: number }[] }[] = [];
+  readonly polys: { id: string; sold: () => boolean; estado: () => Estado; pts: { x: number; z: number }[] }[] = [];
+  private readonly ringMat: Record<Estado, THREE.MeshBasicMaterial> = {
+    disponible: new THREE.MeshBasicMaterial({ color: "#1f7a3a" }),
+    separado: new THREE.MeshBasicMaterial({ color: "#d67a14" }),
+    vendido: new THREE.MeshBasicMaterial({ color: "#b02a20" }),
+  };
+  private readonly fillMat: Record<"separado" | "vendido", THREE.MeshBasicMaterial> = {
+    separado: new THREE.MeshBasicMaterial({
+      color: "#d67a14",
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+    vendido: new THREE.MeshBasicMaterial({
+      color: "#b02a20",
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  };
 
   onLabels: (pins: LabelPin[]) => void = () => {};
   onFrame: (pose: Pose) => void = () => {};
@@ -415,14 +443,21 @@ export class EveriaWorld {
     (this.scene.background as THREE.Color).copy(fog.color);
   }
 
-  setSold(id: string, vendido: boolean) {
+  setEstado(id: string, estado: Estado) {
     const rec = this.byId.get(id);
-    if (!rec || rec.sold === vendido) return;
-    rec.sold = vendido;
-    const attr = rec.mesh.geometry.getAttribute("kind");
-    if (!attr) return;
-    for (let i = 0; i < attr.count; i++) attr.setY(i, vendido ? 1 : 0);
-    attr.needsUpdate = true;
+    if (!rec || rec.estado === estado) return;
+    rec.estado = estado;
+    rec.sold = estado === "vendido";
+    rec.ring.material = this.ringMat[estado];
+    if (estado === "disponible") rec.fill.visible = false;
+    else {
+      rec.fill.visible = true;
+      rec.fill.material = this.fillMat[estado];
+    }
+  }
+
+  setSold(id: string, vendido: boolean) {
+    this.setEstado(id, vendido ? "vendido" : "disponible");
   }
 
   isSold(id: string) {
@@ -748,7 +783,7 @@ export class EveriaWorld {
         maxZ = Math.max(maxZ, z);
         const n = Math.sin(x * 0.41 + bareBase * 8) * Math.cos(z * 0.36) * 0.5 + 0.5;
         col[i * 3] = Math.min(1, Math.max(0, bareBase * 0.85 + n * 0.28));
-        col[i * 3 + 1] = lot.vendido ? 1 : 0;
+        col[i * 3 + 1] = 0;
         col[i * 3 + 2] = axis;
       }
       geo.setAttribute("kind", new THREE.BufferAttribute(col, 3));
@@ -779,11 +814,21 @@ export class EveriaWorld {
       }
       cx /= poly.length;
       cz /= poly.length;
-      const rec: Rec = { lot, mesh, sold: lot.vendido, cx, cz, poly };
+      const estado = baseEstado(lot);
+      const ring = new THREE.Mesh(edgeRibbon(poly, 0.22), this.ringMat[estado]);
+      ring.position.y = 0.22;
+      ring.renderOrder = 4;
+      const fill = new THREE.Mesh(geo, estado === "separado" ? this.fillMat.separado : this.fillMat.vendido);
+      fill.position.y = 0.08;
+      fill.visible = estado !== "disponible";
+      fill.renderOrder = 3;
+      const rec: Rec = { lot, mesh, sold: estado === "vendido", estado, cx, cz, poly, ring, fill };
       this.byId.set(lot.id, rec);
       this.lotMeshes.push(mesh);
-      this.polys.push({ id: lot.id, pts: poly, sold: () => rec.sold });
+      this.polys.push({ id: lot.id, pts: poly, sold: () => rec.sold, estado: () => rec.estado });
       this.scene.add(mesh);
+      this.scene.add(ring);
+      this.scene.add(fill);
     }
     if (rowMatrices.length) {
       const rowsMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rowMat, rowMatrices.length);
@@ -794,6 +839,8 @@ export class EveriaWorld {
       this.scene.add(rowsMesh);
     }
   }
+
+
 
   private hedges(leaf: THREE.Texture, leafN: THREE.Texture, _card: THREE.Texture) {
     const positions: number[] = [];
@@ -2895,6 +2942,32 @@ export class EveriaWorld {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   }
+}
+
+function edgeRibbon(poly: { x: number; z: number }[], width: number) {
+  const positions: number[] = [];
+  const n = poly.length;
+  const half = width * 0.5;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % n];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / len) * half;
+    const nz = (dx / len) * half;
+    positions.push(
+      a.x + nx, 0, a.z + nz,
+      a.x - nx, 0, a.z - nz,
+      b.x + nx, 0, b.z + nz,
+      a.x - nx, 0, a.z - nz,
+      b.x - nx, 0, b.z - nz,
+      b.x + nx, 0, b.z + nz,
+    );
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  return geo;
 }
 
 declare global {

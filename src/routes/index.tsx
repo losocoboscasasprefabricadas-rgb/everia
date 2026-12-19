@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Everia, vereda El Jagüito, Tauramena, junto al Arca de Noé. Lotes desde $17.000.000. Grupo Inmobiliario Horizonte S.A.S.",
+          "Everia, vereda El Jagüito, Tauramena, junto al Arca de Noé. Lotes desde $20.000.000. Grupo Inmobiliario Horizonte S.A.S.",
       },
     ],
   }),
@@ -46,7 +46,7 @@ const amenities = [
   ["📐", "EOT y norma", "El lote se entrega con la norma del municipio. La construcción espera la entrega total."],
 ] as const;
 
-const libres = lots.filter((lot) => lot.precio && !lot.vendido).length;
+const libres = lots.filter((lot) => lot.precio && lot.estado === "disponible").length;
 
 function useScrollY() {
   const [y, setY] = useState(0);
@@ -202,39 +202,16 @@ function Landing() {
   useReveal();
   useEffect(() => {
     return watchLotStatuses((rows) => {
-      const sold = new Map(rows.map((row) => [row.lot_id, row.vendido]));
+      const byId = new Map(rows.map((row) => [row.lot_id, row]));
       setPricedFree(
         lots.filter((lot) => {
-          if (!lot.precio) return false;
-          const flag = sold.has(lot.id) ? sold.get(lot.id) : lot.vendido;
-          return !flag;
+          const row = byId.get(lot.id);
+          const estado = row?.estado ?? lot.estado;
+          const precio = row?.precio ?? lot.precio;
+          return Boolean(precio) && estado === "disponible";
         }).length,
       );
     });
-  }, []);
-
-  useEffect(() => {
-    const audio = new Audio("/everia/narracion.mp3");
-    audio.loop = false;
-    audio.preload = "auto";
-    let stopped = false;
-    let started = false;
-    const start = () => {
-      if (stopped || started) return;
-      started = true;
-      void audio.play().then(() => {
-        window.removeEventListener("pointerdown", start, true);
-      }).catch(() => {
-        started = false;
-      });
-    };
-    start();
-    window.addEventListener("pointerdown", start, true);
-    return () => {
-      stopped = true;
-      audio.pause();
-      window.removeEventListener("pointerdown", start, true);
-    };
   }, []);
 
   return (
@@ -311,7 +288,7 @@ function Landing() {
             <p className="text-xs tracking-[0.22em] text-[#e7d3ae] uppercase">💰 2 · Precio</p>
             <h2 className="font-display mt-3 text-5xl leading-none md:text-7xl">Desde {pesos(priceFrom)}.</h2>
             <p className="mt-6 max-w-xl text-lg text-sheet/85">
-              Hay lote de 8 × 18 cerca de {pesos(17_000_000)}. Las medidas de conversación son 10 × 18 desde {pesos(22_000_000)}, 10 × 20 desde {pesos(24_500_000)} y 19 × 19 desde {pesos(45_000_000)}. Cada polígono del plano tiene su área y su precio.
+              La disponibilidad arranca en {pesos(priceFrom)}. Hay lotes de 9,60 × 16 en ese valor. Las medidas de conversación son 10 × 18 desde {pesos(22_000_000)}, 10 × 20 desde {pesos(24_500_000)} y 19 × 19 desde {pesos(45_000_000)}. Cada polígono del plano tiene su área y su precio.
             </p>
             <div className="mt-8 space-y-4 text-lg">
               <p>Separación: {pesos(1_000_000)}. Ese millón ya va dentro de la inicial. No se cobra aparte.</p>
@@ -452,7 +429,7 @@ function Landing() {
         />
         <div className="everia-hero-shade pointer-events-none absolute inset-0" />
         <div className="relative z-[1] mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-5 py-16 md:px-8">
-          <img src="/everia/marca.jpg" alt="Everia" className="everia-mark h-16 w-auto max-w-full shrink-0 self-start object-contain bg-white px-2 py-1" />
+          <img src="/everia/logo.png" alt="Everia" className="h-14 w-40 shrink-0 bg-white object-cover object-[center_22%]" />
           <h2 className="font-display mt-6 max-w-xl text-5xl leading-none md:text-7xl">El lote se mira en el plano.</h2>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/tour" className="rounded-full bg-sheet px-5 py-3 text-sm text-ink">

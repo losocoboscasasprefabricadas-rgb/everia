@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { AdminButton } from "@/components/everia-admin";
 
 export function EveriaBar({
   here,
   tone = "paper",
 }: {
-  here: "plano" | "proyecto" | "tour";
+  here: "plano" | "proyecto" | "tour" | "blog";
   tone?: "paper" | "overlay";
 }) {
   const overlay = tone === "overlay";
@@ -31,13 +32,14 @@ export function EveriaBar({
         }
       >
         <Link to="/" className="flex min-w-0 items-center gap-3">
-          <img src="/everia/marca.jpg" alt="Everia" className="everia-mark h-10 w-auto max-w-[9.5rem] shrink-0 object-contain bg-white px-1.5 py-1" />
+          <img
+            src="/everia/logo.png"
+            alt="Everia"
+            className="h-11 w-[7.6rem] shrink-0 bg-white object-cover object-[center_22%]"
+          />
         </Link>
-        <nav className="flex items-center gap-0.5 text-[13px] md:gap-1 md:text-sm">
-          <Link
-            to="/"
-            className={active(here === "proyecto")}
-          >
+        <nav className="flex items-center gap-0.5 overflow-x-auto text-[12px] md:gap-1 md:text-sm">
+          <Link to="/" className={active(here === "proyecto")}>
             Proyecto
           </Link>
           <Link to="/tour" className={active(here === "tour")}>
@@ -46,6 +48,10 @@ export function EveriaBar({
           <Link to="/everia" className={active(here === "plano")}>
             Plano
           </Link>
+          <Link to="/blog" className={active(here === "blog")}>
+            Blog
+          </Link>
+          <AdminButton />
         </nav>
       </div>
     </header>

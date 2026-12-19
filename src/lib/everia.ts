@@ -1,5 +1,7 @@
 import raw from "./everia-lots.json";
 
+export type Estado = "disponible" | "separado" | "vendido";
+
 export type Lot = {
   id: string;
   mz: string;
@@ -13,6 +15,8 @@ export type Lot = {
   cuota: number | null;
   ubicacion: string;
   vendido: boolean;
+  estado: Estado;
+  esquina: boolean;
   poly: number[][];
 };
 
@@ -36,6 +40,24 @@ export function pesos(value: number) {
 
 export function lotLabel(lot: Lot) {
   return lot.mz ? `Mz ${lot.mz} · Lote ${lot.n}` : `Lote ${lot.n}`;
+}
+
+export function baseEstado(lot: Lot): Estado {
+  if (lot.estado === "vendido" || lot.estado === "separado" || lot.estado === "disponible") return lot.estado;
+  return lot.vendido ? "vendido" : "disponible";
+}
+
+export function withPrecio(lot: Lot, precio: number): Lot {
+  const inicial = Math.round(precio * 0.2);
+  const saf = precio - inicial;
+  return {
+    ...lot,
+    precio,
+    apartado: 1_000_000,
+    inicial,
+    saf,
+    cuota: Math.round(saf / 36),
+  };
 }
 
 export function inside(poly: number[][], x: number, y: number) {
@@ -76,6 +98,5 @@ export function lotAt(x: number, y: number) {
   return best;
 }
 
-export const priceFrom = Math.min(
-  ...lots.map((lot) => lot.precio).filter((n): n is number => typeof n === "number"),
-);
+/** Precio de entrada publicado en la landing. Es el piso de la disponibilidad vigente. */
+export const priceFrom = 20_000_000;

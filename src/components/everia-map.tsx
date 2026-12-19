@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { EveriaCalc, LotBreakdown } from "@/components/everia-calc";
-import { SaleTokenForm, useSaleToken } from "@/components/sale-token";
+import { LotCommerce } from "@/components/lot-commerce";
+import { useAdmin } from "@/components/everia-admin";
 import { inside, lotLabel, lots, pesos, plan, type Lot } from "@/lib/everia";
-import { setLotStatus, watchLotStatuses } from "@/lib/everia-status";
+import { useCommerce } from "@/lib/use-commerce";
 
 type View = { x: number; y: number; w: number; h: number };
-type Filter = "todos" | "libres" | "vendidos";
+type Filter = "todos" | "libres" | "separados" | "vendidos" | "esquinas";
 
 const HOME: View = { x: 0, y: 0, w: plan.view.w, h: plan.view.h };
 
@@ -48,36 +49,23 @@ export function EveriaMap() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("todos");
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
-  const [saved, setSaved] = useState(false);
-  const { token, msg, submit, ready } = useSaleToken();
-  const [error, setError] = useState("");
-  const pending = useRef(new Set<string>());
-
-  useEffect(() => {
-    return watchLotStatuses(
-      (rows) => {
-        const next: Record<string, boolean> = {};
-        for (const row of rows) {
-          if (pending.current.has(row.lot_id)) continue;
-          next[row.lot_id] = row.vendido;
-        }
-        setOverrides((prev) => ({ ...prev, ...next }));
-        setSaved(true);
-        setError("");
-      },
-      () => setError("No pude leer la memoria de vendidos. El plano muestra el PDF."),
-    );
-  }, []);
-
-  const soldOf = (lot: Lot) => (lot.id in overrides ? overrides[lot.id] : lot.vendido);
-  const selected = lots.find((lot) => lot.id === selectedId) ?? null;
+  const { present, error } = useCommerce();
+  const { sessionId } = useAdmin();
+  const selectedRaw = lots.find((lot) => lot.id === selectedId) ?? null;
+  const selected = selectedRaw ? present(selectedRaw) : null;
 
   const counts = useMemo(() => {
     let sold = 0;
-    for (const lot of lots) if (soldOf(lot)) sold += 1;
-    return { sold, free: lots.length - sold };
-  }, [overrides]);
+    let hold = 0;
+    let corners = 0;
+    for (const lot of lots) {
+      const estado = present(lot).estado;
+      if (estado === "vendido") sold += 1;
+      else if (estado === "separado") hold += 1;
+      if (lot.esquina) corners += 1;
+    }
+    return { sold, hold, corners, free: lots.length - sold - hold };
+  }, [present]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -192,33 +180,12 @@ export function EveriaMap() {
   }
 
   function hidden(lot: Lot) {
-    const sold = soldOf(lot);
-    if (filter === "libres" && sold) return true;
-    if (filter === "vendidos" && !sold) return true;
+    const estado = present(lot).estado;
+    if (filter === "libres" && estado !== "disponible") return true;
+    if (filter === "separados" && estado !== "separado") return true;
+    if (filter === "vendidos" && estado !== "vendido") return true;
+    if (filter === "esquinas" && !lot.esquina) return true;
     return false;
-  }
-
-  async function mark(lot: Lot, vendido: boolean) {
-    if (!ready) {
-      setError("Ingresa el token para cambiar la disponibilidad.");
-      return;
-    }
-    setError("");
-    pending.current.add(lot.id);
-    setOverrides((prev) => ({ ...prev, [lot.id]: vendido }));
-    try {
-      await setLotStatus({ data: { id: lot.id, vendido, token } });
-      setSaved(true);
-    } catch {
-      setOverrides((prev) => {
-        const next = { ...prev };
-        delete next[lot.id];
-        return next;
-      });
-      setError("No se guardó. Revisa el token.");
-    } finally {
-      pending.current.delete(lot.id);
-    }
   }
 
   function choose(lot: Lot) {
@@ -236,7 +203,9 @@ export function EveriaMap() {
               [
                 ["todos", `Todos ${lots.length}`],
                 ["libres", `Libres ${counts.free}`],
+                ["separados", `Separados ${counts.hold}`],
                 ["vendidos", `Vendidos ${counts.sold}`],
+                ["esquinas", `Esquineros ${counts.corners}`],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -302,14 +271,15 @@ export function EveriaMap() {
         >
           <image href="/everia/plano.jpg" x="0" y="0" width={plan.view.w} height={plan.view.h} />
           {lots.map((lot) => {
-            const sold = soldOf(lot);
+            const estado = present(lot).estado;
             const on = lot.id === selectedId;
             const dim = hidden(lot);
+            const tone = estado === "vendido" ? "is-sold" : estado === "separado" ? "is-hold" : "is-free";
             return (
               <polygon
                 key={lot.id}
                 points={points(lot.poly)}
-                className={`everia-lot${sold ? " is-sold" : ""}${on ? " is-on" : ""}${dim ? " is-dim" : ""}`}
+                className={`everia-lot ${tone}${on ? " is-on" : ""}${dim ? " is-dim" : ""}`}
               />
             );
           })}
@@ -338,46 +308,17 @@ export function EveriaMap() {
             <p className="font-display mt-2 text-4xl leading-none">
               {selected.area ? `${selected.area.toLocaleString("es-CO")} m²` : "Área en plano"}
             </p>
-            <p className="font-display mt-2 text-3xl text-pine">
-              {selected.precio ? pesos(selected.precio) : "Precio por confirmar"}
-            </p>
             {selected.sides && <p className="mt-3 text-sm text-soft">Medidas: {selected.sides}</p>}
+            {selected.ubicacion && <p className="mt-3 text-sm text-soft">{selected.ubicacion}</p>}
+            <LotCommerce
+              lot={selected}
+              sessionId={sessionId}
+              onSaved={() => window.dispatchEvent(new Event("everia-lots"))}
+            />
             <div className="mt-4">
               <LotBreakdown lot={selected} />
             </div>
-            {selected.ubicacion && <p className="mt-3 text-sm text-soft">{selected.ubicacion}</p>}
-            <p className="mt-4 text-xs tracking-widest text-mute uppercase">Estado comercial</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => mark(selected, false)}
-                className={
-                  soldOf(selected)
-                    ? "rounded-full border border-line px-3 py-3 text-sm"
-                    : "rounded-full bg-pine px-3 py-3 text-sm text-sheet"
-                }
-              >
-                Disponible
-              </button>
-              <button
-                type="button"
-                onClick={() => mark(selected, true)}
-                className={
-                  soldOf(selected)
-                    ? "rounded-full bg-sold px-3 py-3 text-sm text-sheet"
-                    : "rounded-full border border-line px-3 py-3 text-sm"
-                }
-              >
-                Vendido
-              </button>
-            </div>
-            <p className="mt-3 text-sm text-mute">
-              {saved
-                ? "Queda guardado para el equipo. En otro navegador se ve igual."
-                : "Cargando la memoria compartida."}
-            </p>
             {error && <p className="mt-2 text-sm text-sold">{error}</p>}
-            <SaleTokenForm msg={msg} ready={ready} onSubmit={submit} />
             <div className="mt-6">
               <EveriaCalc lotId={selected.id} />
             </div>
@@ -388,14 +329,11 @@ export function EveriaMap() {
             <p className="mt-4 text-xs tracking-widest text-gold uppercase">Visor de lotes</p>
             <h1 className="font-display mt-2 text-4xl leading-none">Toca un lote</h1>
             <p className="mt-3 text-sm text-soft">
-              Rojo es vendido. El cambio de estado pide token y queda en la memoria del sitio, así
-              otro navegador abre el último control.
+              Verde es disponible, naranja es separado y rojo es vendido. El cambio queda para todo el sitio cuando entras como admin.
             </p>
             <p className="mt-4 text-sm text-soft">
-              {counts.free} disponibles · {counts.sold} vendidos. Arrastra para mover. En el
-              teléfono, pellizca para acercar.
+              {counts.free} disponibles · {counts.hold} separados · {counts.sold} vendidos. Arrastra para mover. En el teléfono, pellizca para acercar.
             </p>
-            <SaleTokenForm msg={msg} ready={ready} onSubmit={submit} />
             {error && <p className="mt-3 text-sm text-sold">{error}</p>}
             <div className="mt-6">
               <EveriaCalc />

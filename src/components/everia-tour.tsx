@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { lotLabel, lots, pesos, type Lot } from "@/lib/everia";
-import { setLotStatus, watchLotStatuses } from "@/lib/everia-status";
 import { LotBreakdown } from "@/components/everia-calc";
-import { SaleTokenForm, useSaleToken } from "@/components/sale-token";
+import { LotCommerce } from "@/components/lot-commerce";
+import { AdminButton, useAdmin } from "@/components/everia-admin";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
+import { useCommerce } from "@/lib/use-commerce";
 import { EveriaWorld, type Pose, type TourMode } from "@/tour/world";
 
 function findLots(query: string) {
@@ -38,19 +39,21 @@ export function EveriaTour() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState("");
   const [selected, setSelected] = useState<Lot | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [hint, setHint] = useState(true);
-  const pending = useRef(new Set<string>());
-  const { token, msg, submit, ready: tokenReady } = useSaleToken();
-
-  const soldOf = (lot: Lot) => (lot.id in overrides ? overrides[lot.id] : lot.vendido);
+  const { present, rows } = useCommerce();
+  const { sessionId } = useAdmin();
 
   const counts = useMemo(() => {
     let sold = 0;
-    for (const lot of lots) if (soldOf(lot)) sold++;
-    return { sold, free: lots.length - sold };
-  }, [overrides]);
+    let hold = 0;
+    for (const lot of lots) {
+      const estado = present(lot).estado;
+      if (estado === "vendido") sold += 1;
+      else if (estado === "separado") hold += 1;
+    }
+    return { sold, hold, free: lots.length - sold - hold };
+  }, [present]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -97,28 +100,10 @@ export function EveriaTour() {
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    return watchLotStatuses((rows) => {
-      const next: Record<string, boolean> = {};
-      for (const row of rows) {
-        if (pending.current.has(row.lot_id)) continue;
-        next[row.lot_id] = row.vendido;
-        worldRef.current?.setSold(row.lot_id, row.vendido);
-      }
-      setOverrides((prev) => {
-        let same = Object.keys(next).length === Object.keys(prev).length;
-        if (same) {
-          for (const id in next) {
-            if (prev[id] !== next[id]) {
-              same = false;
-              break;
-            }
-          }
-        }
-        return same ? prev : { ...prev, ...next };
-      });
-    });
-  }, [ready]);
+    const world = worldRef.current;
+    if (!ready || !world) return;
+    for (const lot of lots) world.setEstado(lot.id, present(lot).estado);
+  }, [ready, rows]);
 
   function paintPins(list: { id: string; text: string; x: number; y: number; sold: boolean; on: boolean }[]) {
     const root = labelRef.current;
@@ -146,7 +131,12 @@ export function EveriaTour() {
       el.textContent = pin.text;
       el.style.left = `${pin.x}px`;
       el.style.top = `${pin.y}px`;
-      el.style.background = pin.sold ? "#9d2c22" : pin.on ? "#171513" : "rgba(23,21,19,0.78)";
+      const lot = lots.find((item) => item.id === pin.id);
+      const estado = lot ? present(lot).estado : pin.sold ? "vendido" : "disponible";
+      const shown = lot ? present(lot) : null;
+      el.textContent = shown ? `${lotLabel(shown)} · ${shown.precio ? pesos(shown.precio) : "—"}` : pin.text;
+      el.style.background =
+        estado === "vendido" ? "#9d2c22" : estado === "separado" ? "#d67a14" : pin.on ? "#171513" : "rgba(23,21,19,0.78)";
       el.style.color = "#faf7f2";
       el.style.boxShadow = pin.on ? "0 0 0 2px #e7d3ae" : "none";
     }
@@ -179,8 +169,17 @@ export function EveriaTour() {
         else ctx.lineTo(q.px, q.py);
       });
       ctx.closePath();
-      ctx.fillStyle = poly.sold() ? "rgba(180,51,42,0.85)" : "rgba(122,168,96,0.9)";
+      const estado = poly.estado();
+      ctx.fillStyle =
+        estado === "vendido"
+          ? "rgba(176,42,32,0.55)"
+          : estado === "separado"
+            ? "rgba(214,122,20,0.55)"
+            : "rgba(46,125,70,0.35)";
+      ctx.strokeStyle = estado === "vendido" ? "#b02a20" : estado === "separado" ? "#d67a14" : "#1f7a3a";
       ctx.fill();
+      ctx.lineWidth = pose.mode === "suelo" ? 2 : 1;
+      ctx.stroke();
     }
     const here = project(pose.mode === "suelo" ? pose.x : pose.tx, pose.mode === "suelo" ? pose.z : pose.tz);
     const ang = pose.mode === "suelo" ? pose.yaw : pose.heading;
@@ -197,21 +196,6 @@ export function EveriaTour() {
     ctx.restore();
   }
 
-  async function mark(lot: Lot, vendido: boolean) {
-    if (!tokenReady) return;
-    setOverrides((prev) => ({ ...prev, [lot.id]: vendido }));
-    worldRef.current?.setSold(lot.id, vendido);
-    pending.current.add(lot.id);
-    try {
-      await setLotStatus({ data: { id: lot.id, vendido, token } });
-    } catch {
-      setOverrides((prev) => ({ ...prev, [lot.id]: !vendido }));
-      worldRef.current?.setSold(lot.id, !vendido);
-    } finally {
-      pending.current.delete(lot.id);
-    }
-  }
-
   function changeMode(next: TourMode) {
     modeRef.current = next;
     setMode(next);
@@ -220,8 +204,7 @@ export function EveriaTour() {
   }
 
   const matches = findLots(query);
-  const lot = selected;
-  const sold = lot ? soldOf(lot) : false;
+  const lot = selected ? present(selected) : null;
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-[#142018] text-[#faf7f2]">
@@ -266,9 +249,15 @@ export function EveriaTour() {
           <Link to="/everia" className="rounded-full bg-[#171513]/80 px-3 py-2 text-sm backdrop-blur-md">
             Plano
           </Link>
+          <Link to="/blog" className="rounded-full bg-[#171513]/80 px-3 py-2 text-sm backdrop-blur-md">
+            Blog
+          </Link>
           <Link to="/" className="rounded-full bg-[#171513]/80 px-3 py-2 text-sm backdrop-blur-md">
             Proyecto
           </Link>
+          <div className="rounded-full bg-[#171513]/80 px-1 backdrop-blur-md">
+            <AdminButton />
+          </div>
         </div>
       </header>
 
@@ -320,7 +309,7 @@ export function EveriaTour() {
           </div>
         </div>
         <p className="mt-1 text-right text-[10px] tracking-widest text-[#faf7f2]/80 uppercase">
-          {counts.free} libres · {counts.sold} vendidos
+          {counts.free} libres · {counts.hold} sep. · {counts.sold} vendidos
         </p>
       </div>
 
@@ -355,7 +344,7 @@ export function EveriaTour() {
         <aside className="absolute inset-x-0 bottom-0 z-30 max-h-[72dvh] overflow-auto rounded-t-3xl bg-[#faf7f2] pb-32 text-[#171513] shadow-2xl md:inset-x-auto md:top-24 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-7rem)] md:w-[23.5rem] md:rounded-3xl md:pb-2">
           <div className="flex items-start justify-between gap-3 px-4 pt-4">
             <div>
-              <p className="text-[10px] tracking-[0.2em] text-[#9a7844] uppercase">{sold ? "Vendido" : "Disponible"}</p>
+              <p className="text-[10px] tracking-[0.2em] text-[#9a7844] uppercase">{lot.estado === "vendido" ? "Vendido" : lot.estado === "separado" ? "Separado" : "Disponible"}{lot.esquina ? " · Esquinero" : ""}</p>
               <h2 className="font-display text-3xl leading-none">{lotLabel(lot)}</h2>
             </div>
             <button
@@ -393,23 +382,13 @@ export function EveriaTour() {
               <dd>{lot.ubicacion || "Interior de manzana"}</dd>
             </dl>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 px-4">
-            <button
-              type="button"
-              className={`rounded-full px-3 py-3 text-sm ${sold ? "border border-[#ddd4c6]" : "bg-[#243f32] text-[#faf7f2]"}`}
-              onClick={() => mark(lot, false)}
-            >
-              Disponible
-            </button>
-            <button
-              type="button"
-              className={`rounded-full px-3 py-3 text-sm ${sold ? "bg-[#9d2c22] text-[#faf7f2]" : "border border-[#ddd4c6]"}`}
-              onClick={() => mark(lot, true)}
-            >
-              Vendido
-            </button>
+          <div className="px-4 pb-4">
+            <LotCommerce
+              lot={lot}
+              sessionId={sessionId}
+              onSaved={() => window.dispatchEvent(new Event("everia-lots"))}
+            />
           </div>
-          <SaleTokenForm msg={msg} ready={tokenReady} onSubmit={submit} />
         </aside>
       ) : null}
       <WhatsAppFab raised={mode === "suelo"} />

@@ -139,23 +139,35 @@ body {
 
 .everia-lot {
   cursor: pointer;
-  fill: rgba(46, 107, 62, 0.34);
-  stroke: rgba(23, 21, 19, 0.55);
-  stroke-width: 1.5;
+  fill: rgba(46, 125, 70, 0.5);
+  stroke: #1f7a3a;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.everia-lot.is-free {
+  fill: rgba(46, 125, 70, 0.5);
+  stroke: #1f7a3a;
+}
+
+.everia-lot.is-hold {
+  fill: rgba(214, 122, 20, 0.5);
+  stroke: #d67a14;
 }
 
 .everia-lot.is-sold {
-  fill: rgba(157, 44, 34, 0.55);
+  fill: rgba(176, 42, 32, 0.5);
+  stroke: #b02a20;
 }
 
 .everia-lot.is-on {
-  fill: rgba(231, 211, 174, 0.72);
   stroke: #171513;
-  stroke-width: 3;
+  stroke-width: 4;
 }
 
 .everia-lot.is-dim {
-  opacity: 0.18;
+  opacity: 0.12;
 }
 
 @keyframes everia-drift {

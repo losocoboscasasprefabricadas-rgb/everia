@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaRouteImport } from './routes/agenda'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CampoRouteImport } from './routes/campo'
 import { Route as ContenidosRouteImport } from './routes/contenidos'
 import { Route as EmbudoRouteImport } from './routes/embudo'
@@ -28,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const AgendaRoute = AgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CampoRoute = CampoRouteImport.update({
@@ -74,6 +80,7 @@ const EveriaProyectoRoute = EveriaProyectoRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
+  '/blog': typeof BlogRoute
   '/campo': typeof CampoRoute
   '/contenidos': typeof ContenidosRoute
   '/embudo': typeof EmbudoRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
+  '/blog': typeof BlogRoute
   '/campo': typeof CampoRoute
   '/contenidos': typeof ContenidosRoute
   '/embudo': typeof EmbudoRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
+  '/blog': typeof BlogRoute
   '/campo': typeof CampoRoute
   '/contenidos': typeof ContenidosRoute
   '/embudo': typeof EmbudoRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/agenda'
+    | '/blog'
     | '/campo'
     | '/contenidos'
     | '/embudo'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agenda'
+    | '/blog'
     | '/campo'
     | '/contenidos'
     | '/embudo'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/agenda'
+    | '/blog'
     | '/campo'
     | '/contenidos'
     | '/embudo'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgendaRoute: typeof AgendaRoute
+  BlogRoute: typeof BlogRoute
   CampoRoute: typeof CampoRoute
   ContenidosRoute: typeof ContenidosRoute
   EmbudoRoute: typeof EmbudoRoute
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/agenda'
       fullPath: '/agenda'
       preLoaderRoute: typeof AgendaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/campo': {
@@ -238,6 +258,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgendaRoute: AgendaRoute,
+  BlogRoute: BlogRoute,
   CampoRoute: CampoRoute,
   ContenidosRoute: ContenidosRoute,
   EmbudoRoute: EmbudoRoute,
